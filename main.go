@@ -42,7 +42,7 @@ func showWarningIfSumMoreLimit(expenses []Expense) {
 	currLimit := getLimit(currMonth.Format("01"))
 	if currLimit != 0 && sum > currLimit {
 		fmt.Println(fmt.Sprintf(
-			"WARNING: you exceeded the monthly limit. \nCurrent limit for %s: $%f\nCurrent amount in this month: $%f",
+			"WARNING: you exceeded the monthly limit. \nCurrent limit for %s: $%.2f\nCurrent amount in this month: $%.2f",
 			currMonth.Month().String(),
 			currLimit,
 			sum,
