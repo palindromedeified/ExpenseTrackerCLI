@@ -40,8 +40,7 @@ func showWarningIfSumMoreLimit(expenses []Expense) {
 	currMonth := time.Now()
 	sum := summaryExpensesByMonth(currMonth.Month(), expenses)
 	currLimit := getLimit(currMonth.Format("01"))
-
-	if currLimit != -1 && sum > currLimit {
+	if currLimit != 0 && sum > currLimit {
 		fmt.Println(fmt.Sprintf(
 			"WARNING: you exceeded the monthly limit. \nCurrent limit for %s: $%f\nCurrent amount in this month: $%f",
 			currMonth.Month().String(),
@@ -140,7 +139,7 @@ func printExpenses(expenses []Expense) {
 			result[i] = []string{
 				strconv.Itoa(expense.id),
 				expense.description,
-				strconv.FormatFloat(expense.amount, 'f', 2, 64),
+				"$" + strconv.FormatFloat(expense.amount, 'f', 2, 64),
 				expense.date.Format("2006-01-02"),
 				expense.category,
 			}
@@ -167,12 +166,12 @@ func printSummaryExpensesByMonth(month string) {
 		panic(fmt.Sprintf("%v printSummaryExpensesByMonth", err))
 	}
 	if month == "0" {
-		fmt.Println(fmt.Sprintf("Total expenses: $%f", summaryExpensesByMonth(0, expenses)))
+		fmt.Println(fmt.Sprintf("Total expenses: $%.2f", summaryExpensesByMonth(0, expenses)))
 	} else {
 		monthInt, _ := strconv.Atoi(month)
 		monthParseTime := time.Month(monthInt)
 		sum := summaryExpensesByMonth(monthParseTime, expenses)
-		fmt.Println(fmt.Sprintf("Total expenses for %s: $%f", monthParseTime, sum))
+		fmt.Println(fmt.Sprintf("Total expenses for %s: $%.2f", monthParseTime, sum))
 	}
 
 	showWarningIfSumMoreLimit(expenses)
@@ -203,6 +202,9 @@ func setLimit(month string, limit float64) error {
 	if err != nil {
 		return err
 	}
+	if limit < 0 {
+		return errors.New("ERROR: negative limit")
+	}
 	limits["limits"][month] = limit
 
 	data, err := json.MarshalIndent(limits, "", "  ")
@@ -222,7 +224,7 @@ func getLimits() (map[string]map[string]float64, error) {
 
 	if os.IsNotExist(err) {
 		err = os.WriteFile("limits.json",
-			[]byte(`{"limits":{"01":-1,"02":-1,"03":-1,"04":-1,"06":-1,"07":-1,"08":-1,"09":-1,"10":-1,"11":-1,"12":-1}}`),
+			[]byte(`{"limits":{"01":0,"02":0,"03":0,"04":0,"06":0,"07":0,"08":0,"09":0,"10":0,"11":0,"12":0}}`),
 			0644)
 		if err != nil {
 			return nil, err
@@ -346,6 +348,11 @@ func main() {
 
 		updateCmd.Parse(os.Args[2:])
 
+		if *id == 0 {
+			fmt.Println("Usage: update --id 1 --description \"Description\" --amount \"Amount\" --category \"Category\"")
+			fmt.Println("Optional: description, amount, category")
+		}
+
 		err := Update(*id, *desc, *amount, *category)
 		if err != nil {
 			fmt.Println(err)
@@ -358,6 +365,10 @@ func main() {
 		id := deleteCmd.Int("id", 0, "id")
 
 		deleteCmd.Parse(os.Args[2:])
+
+		if *id == 0 {
+			fmt.Println("Usage: delete --id 1")
+		}
 
 		err := Delete(*id)
 		if err != nil {
@@ -382,6 +393,10 @@ func main() {
 		limit := limitsCmd.Float64("limit", 0, "limit")
 
 		limitsCmd.Parse(os.Args[2:])
+
+		if *month == "0" {
+			fmt.Println("Usage: set-limit --month 8 --limit 500")
+		}
 
 		err := setLimit(*month, *limit)
 		if err != nil {
